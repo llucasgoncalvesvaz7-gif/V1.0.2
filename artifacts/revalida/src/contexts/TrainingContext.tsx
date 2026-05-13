@@ -1153,6 +1153,8 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
 
   const salvarEstacao = () => {
     if (statusRef.current !== "ended") return;
+    // Treino solo não gera histórico competitivo nem persistência no banco
+    if (partnerIdRef.current === "__solo__") return;
     const cl = getActiveChecklist();
     if (!cl || !config || !partnerName || !role) return;
     let total = 0;

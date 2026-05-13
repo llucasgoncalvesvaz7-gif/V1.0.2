@@ -6,8 +6,6 @@ import {
   Clock,
   ListChecks,
   ArrowRight,
-  Stethoscope,
-  UserRound,
   UserCheck,
   Loader2,
 } from "lucide-react";
@@ -94,40 +92,6 @@ export default function SoloConfig() {
             Pratique sozinho com tempo real, checklist completo e auto-avaliação PEP.
           </p>
         </motion.div>
-
-        {/* PAPEL */}
-        <Card className="rounded-2xl p-5 border-border/60 flex flex-col gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
-              <UserRound className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="font-semibold">Seu papel</h3>
-              <p className="text-xs text-muted-foreground">
-                Como médico, você executa. Como paciente, você revisa o roteiro.
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {(["medico", "paciente"] as Role[]).map((r) => (
-              <button
-                key={r}
-                onClick={() => setRole(r)}
-                className={`h-14 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-all ${
-                  role === r
-                    ? "gradient-primary text-white border-transparent shadow-lg glow-primary"
-                    : "border-border/60 bg-card/60 hover:bg-muted/60"
-                }`}
-              >
-                {r === "medico" ? (
-                  <><Stethoscope className="w-4 h-4" /> Médico</>
-                ) : (
-                  <><UserRound className="w-4 h-4" /> Paciente</>
-                )}
-              </button>
-            ))}
-          </div>
-        </Card>
 
         {/* TEMPO */}
         <Card className="rounded-2xl p-5 border-border/60 flex flex-col gap-4">

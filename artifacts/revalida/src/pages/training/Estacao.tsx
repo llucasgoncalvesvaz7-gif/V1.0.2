@@ -349,8 +349,8 @@ export default function Estacao() {
           )}
         </AnimatePresence>
 
-        {/* CARD DE AVALIAÇÃO — apenas para sessões reais após encerramento */}
-        {ended && partnerId && !partnerId.startsWith("u-") && (
+        {/* CARD DE AVALIAÇÃO — apenas para sessões multiplayer reais após encerramento */}
+        {ended && partnerId && !partnerId.startsWith("u-") && !isSolo && (
           <div className="mb-4">
             <RatingCard
               partnerName={partnerName ?? "Parceiro"}
@@ -485,7 +485,7 @@ export default function Estacao() {
           animate={{ y: 0, opacity: 1 }}
           className="fixed bottom-0 inset-x-0 z-30 px-3 pb-4 pt-3 bg-gradient-to-t from-background via-background/95 to-background/0 backdrop-blur-md"
         >
-          <div className={`max-w-5xl mx-auto ${isMedico ? "grid grid-cols-2 gap-3" : "flex"}`}>
+          <div className={`max-w-5xl mx-auto ${isMedico && !isSolo ? "grid grid-cols-2 gap-3" : "flex"}`}>
             <Button
               variant="outline"
               onClick={handleExit}
@@ -493,7 +493,7 @@ export default function Estacao() {
             >
               <Home className="w-4 h-4 mr-2" /> Voltar ao início
             </Button>
-            {isMedico && (
+            {isMedico && !isSolo && (
               <Button
                 onClick={handleSalvar}
                 disabled={saved}
