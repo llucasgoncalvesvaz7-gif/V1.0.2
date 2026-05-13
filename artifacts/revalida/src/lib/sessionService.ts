@@ -52,12 +52,25 @@ export async function saveSession(
   s: SavedSession,
   userId: string,
 ): Promise<boolean> {
+  // Determina a área a partir do campo grande_area do checklist (fonte autoritativa).
+  // Fallback: inferência por palavras-chave no título (para sessões antigas sem checklistId).
+  let area: string | null = null;
+  if (s.checklistId) {
+    const { data } = await supabase
+      .from("checklists")
+      .select("grande_area")
+      .eq("id", s.checklistId)
+      .maybeSingle();
+    area = (data as { grande_area: string } | null)?.grande_area ?? null;
+  }
+  if (!area) area = inferArea(s.checklistTitle);
+
   const row: SessionRow = {
     id: s.id,
     user_id: userId,
     parceiro_nome: s.partnerName,
     checklist_nome: s.checklistTitle,
-    area: inferArea(s.checklistTitle),
+    area,
     papel: s.role,
     nota: nota10(s),
     ended_at: s.endedAt,

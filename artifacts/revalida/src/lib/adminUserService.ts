@@ -167,3 +167,38 @@ export async function adminWarnUser(
     .insert({ user_id: userId, admin_id: adminId, reason });
   return !error;
 }
+
+export async function adminPromoteToAdmin(userId: string): Promise<boolean> {
+  const { error } = await supabase
+    .from("profiles")
+    .update({ is_admin: true, updated_at: new Date().toISOString() })
+    .eq("id", userId);
+  return !error;
+}
+
+export async function adminDemoteFromAdmin(
+  userId: string,
+  currentAdminId: string,
+): Promise<{ ok: boolean; reason?: string }> {
+  if (userId === currentAdminId) {
+    return { ok: false, reason: "Você não pode remover seus próprios privilégios de admin." };
+  }
+
+  const { data: admins, error: countErr } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("is_admin", true);
+
+  if (countErr) return { ok: false, reason: "Erro ao verificar administradores." };
+
+  if ((admins ?? []).length <= 1) {
+    return { ok: false, reason: "Não é possível remover o único administrador do sistema." };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ is_admin: false, updated_at: new Date().toISOString() })
+    .eq("id", userId);
+
+  return error ? { ok: false, reason: "Erro ao remover privilégios." } : { ok: true };
+}

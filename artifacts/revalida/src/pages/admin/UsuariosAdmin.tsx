@@ -11,6 +11,8 @@ import {
   RotateCcw,
   ShieldOff,
   ShieldX,
+  ShieldCheck,
+  UserX,
   AlertTriangle,
   History,
   Star,
@@ -69,6 +71,8 @@ import {
   adminSuspendUser,
   adminUnsuspendUser,
   adminWarnUser,
+  adminPromoteToAdmin,
+  adminDemoteFromAdmin,
   type AdminUser,
   type AdminSession,
   type AdminWarning,
@@ -151,6 +155,8 @@ function UserRow({
   onUnsuspend,
   onWarn,
   onHistory,
+  onPromote,
+  onDemote,
 }: {
   user: AdminUser;
   isOnline: boolean;
@@ -160,6 +166,8 @@ function UserRow({
   onUnsuspend: () => void;
   onWarn: () => void;
   onHistory: () => void;
+  onPromote: () => void;
+  onDemote: () => void;
 }) {
   return (
     <Card className="p-3 flex items-center gap-3 hover:bg-muted/30 transition-colors">
@@ -221,7 +229,7 @@ function UserRow({
               <MoreHorizontal className="w-3.5 h-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuItem onClick={onHistory}>
               <History className="w-4 h-4 mr-2" />
               Ver histórico
@@ -230,6 +238,18 @@ function UserRow({
               <AlertTriangle className="w-4 h-4 mr-2 text-amber-500" />
               Advertir
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {user.is_admin ? (
+              <DropdownMenuItem onClick={onDemote} className="text-destructive focus:text-destructive">
+                <UserX className="w-4 h-4 mr-2" />
+                Remover admin
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={onPromote} className="text-violet-600 focus:text-violet-600">
+                <ShieldCheck className="w-4 h-4 mr-2" />
+                Promover para admin
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             {user.is_suspended ? (
               <DropdownMenuItem onClick={onUnsuspend}>
@@ -274,6 +294,8 @@ export default function UsuariosAdmin() {
   const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
   const [warnTarget, setWarnTarget] = useState<AdminUser | null>(null);
   const [historyTarget, setHistoryTarget] = useState<AdminUser | null>(null);
+  const [promoteTarget, setPromoteTarget] = useState<AdminUser | null>(null);
+  const [demoteTarget, setDemoteTarget] = useState<AdminUser | null>(null);
 
   // Form state
   const [editForm, setEditForm] = useState({
@@ -435,6 +457,37 @@ export default function UsuariosAdmin() {
     }
   }
 
+  // ── Promote / Demote ──────────────────────────────────────────────────────
+
+  async function handlePromote() {
+    if (!promoteTarget) return;
+    setSaving(true);
+    const ok = await adminPromoteToAdmin(promoteTarget.id);
+    setSaving(false);
+    if (ok) {
+      toast.success(`${promoteTarget.display_name || promoteTarget.name} agora é administrador`);
+      setPromoteTarget(null);
+      loadUsers();
+    } else {
+      toast.error("Erro ao promover usuário");
+    }
+  }
+
+  async function handleDemote() {
+    if (!demoteTarget || !adminUser) return;
+    setSaving(true);
+    const result = await adminDemoteFromAdmin(demoteTarget.id, adminUser.id);
+    setSaving(false);
+    if (result.ok) {
+      toast.success(`Privilégios de admin removidos de ${demoteTarget.display_name || demoteTarget.name}`);
+      setDemoteTarget(null);
+      loadUsers();
+    } else {
+      toast.error(result.reason ?? "Erro ao remover privilégios");
+      setDemoteTarget(null);
+    }
+  }
+
   // ── History ───────────────────────────────────────────────────────────────
 
   async function openHistory(u: AdminUser) {
@@ -528,6 +581,8 @@ export default function UsuariosAdmin() {
                 onUnsuspend={() => handleUnsuspend(u.id)}
                 onWarn={() => { setWarnTarget(u); setWarnReason(""); }}
                 onHistory={() => openHistory(u)}
+                onPromote={() => setPromoteTarget(u)}
+                onDemote={() => setDemoteTarget(u)}
               />
             </motion.div>
           ))}
@@ -602,6 +657,52 @@ export default function UsuariosAdmin() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Promote to admin confirm */}
+      <AlertDialog open={!!promoteTarget} onOpenChange={(o) => !o && setPromoteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Promover para administrador</AlertDialogTitle>
+            <AlertDialogDescription>
+              <strong>{promoteTarget?.display_name || promoteTarget?.name}</strong> terá acesso
+              completo ao painel administrativo e poderá gerenciar todos os usuários. Confirma?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-violet-600 hover:bg-violet-700 text-white"
+              onClick={handlePromote}
+            >
+              {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Promover
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Demote admin confirm */}
+      <AlertDialog open={!!demoteTarget} onOpenChange={(o) => !o && setDemoteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover privilégios de admin</AlertDialogTitle>
+            <AlertDialogDescription>
+              <strong>{demoteTarget?.display_name || demoteTarget?.name}</strong> perderá acesso
+              ao painel administrativo imediatamente. Esta ação pode ser revertida depois.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={handleDemote}
+            >
+              {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Remover admin
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Reset metrics confirm */}
       <AlertDialog open={!!resetTarget} onOpenChange={(o) => !o && setResetTarget(null)}>
