@@ -2,7 +2,6 @@ import { motion } from "framer-motion";
 import { ClipboardList, BookOpen, Newspaper, Settings, Activity, ArrowRight, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { useLocation } from "wouter";
-import { toast } from "sonner";
 
 export default function AdminHome() {
   const [, setLocation] = useLocation();
@@ -60,7 +59,7 @@ export default function AdminHome() {
       color: "gray",
       colorClass: "border-gray-500",
       iconColor: "text-gray-500",
-      action: () => toast.info("Em breve")
+      action: () => setLocation("/admin/configuracoes")
     }
   ];
 

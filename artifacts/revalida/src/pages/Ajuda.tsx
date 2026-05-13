@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -7,6 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { submitFeedback, trackEvent } from "@/lib/analyticsService";
+import {
+  fetchAppSettings,
+  DEFAULT_SETTINGS,
+  type AppSettings,
+} from "@/lib/appSettingsService";
 import {
   ArrowLeft,
   LifeBuoy,
@@ -61,6 +66,11 @@ export default function Ajuda() {
   const [feedbackLoading, setFeedbackLoading] = useState(false);
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [settings, setSettings] = useState<AppSettings>({ ...DEFAULT_SETTINGS });
+
+  useEffect(() => {
+    fetchAppSettings().then(setSettings);
+  }, []);
 
   const handleSubmit = async () => {
     if (!feedbackMsg.trim()) return;
@@ -116,7 +126,7 @@ export default function Ajuda() {
           </div>
           <div className="flex flex-col gap-3">
             <a
-              href="https://wa.me/5511999999999"
+              href={`https://wa.me/${settings.whatsapp}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/30 hover:bg-emerald-500/20 transition-colors group"
@@ -129,14 +139,14 @@ export default function Ajuda() {
                   WhatsApp
                 </div>
                 <div className="font-bold text-sm text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition-colors">
-                  (11) 99999-9999
+                  {settings.whatsapp}
                 </div>
               </div>
               <ArrowLeft className="w-4 h-4 text-muted-foreground rotate-180 shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
             </a>
 
             <a
-              href="mailto:suporte@revalida.app"
+              href={`mailto:${settings.email_suporte}`}
               className="flex items-center gap-3 p-3 rounded-xl bg-blue-500/10 border border-blue-400/30 hover:bg-blue-500/20 transition-colors group"
             >
               <div className="w-9 h-9 rounded-lg bg-blue-500 flex items-center justify-center shrink-0">
@@ -147,7 +157,7 @@ export default function Ajuda() {
                   E-mail
                 </div>
                 <div className="font-bold text-sm text-foreground group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors truncate">
-                  suporte@revalida.app
+                  {settings.email_suporte}
                 </div>
               </div>
               <ArrowLeft className="w-4 h-4 text-muted-foreground rotate-180 shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />

@@ -15,6 +15,7 @@ import { supabase } from "@/lib/supabase";
 type RealUserData = {
   nome: string;
   avgRating: number;
+  ratingCount: number;
   estacoes: number;
 };
 
@@ -31,7 +32,7 @@ async function fetchRealUserData(
   const [profilesResult, sessionsResult] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, name, display_name, avg_rating")
+      .select("id, name, display_name, avg_rating, rating_count")
       .in("id", userIds),
     supabase
       .from("sessions")
@@ -51,12 +52,14 @@ async function fetchRealUserData(
     name: string;
     display_name: string | null;
     avg_rating: number | null;
+    rating_count: number | null;
   }[]) {
     // Prioridade: display_name → name → fallback
     const nome = p.display_name?.trim() || p.name?.trim() || "Usuário";
     result[p.id] = {
       nome,
       avgRating: p.avg_rating ?? 0,
+      ratingCount: p.rating_count ?? 0,
       estacoes: sessionCounts[p.id] ?? 0,
     };
   }
@@ -317,7 +320,12 @@ export default function UsuariosLista() {
                       <>
                         <span className="flex items-center gap-0.5 text-amber-500">
                           <Star className="w-3 h-3 fill-current" />
-                          <span className="font-bold tabular-nums">{displayRating.toFixed(2)}</span>
+                          <span className="font-bold tabular-nums">{displayRating.toFixed(1)}</span>
+                          {u.isReal && (realData[u.id]?.ratingCount ?? 0) > 0 && (
+                            <span className="text-muted-foreground font-normal ml-0.5">
+                              ({realData[u.id]?.ratingCount})
+                            </span>
+                          )}
                         </span>
                         <span className="opacity-60">·</span>
                       </>
