@@ -11,6 +11,8 @@ import {
   Video as VideoIcon,
   Link as LinkIcon,
   Eye,
+  Upload,
+  Loader2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,6 +40,7 @@ import {
   type NoticiaBlock,
   type NoticiaBlockType,
 } from "@/lib/noticiasStorage";
+import { uploadNewsImage } from "@/lib/newsUploadService";
 import { NoticiaBlockView } from "@/pages/Noticias";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -308,6 +311,22 @@ function BlockCard({
 }) {
   const meta = BLOCK_META[block.type];
   const Icon = meta.Icon;
+  const [uploading, setUploading] = useState(false);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const { url, error } = await uploadNewsImage(file);
+    setUploading(false);
+    if (error) {
+      toast.error(`Upload falhou: ${error}`);
+    } else if (url) {
+      onChange({ content: url });
+      toast.success("Imagem carregada com sucesso");
+    }
+    e.target.value = "";
+  };
 
   return (
     <Reorder.Item
@@ -349,11 +368,39 @@ function BlockCard({
         )}
         {block.type === "imagem" && (
           <>
-            <Input
-              value={block.content}
-              onChange={(e) => onChange({ content: e.target.value })}
-              placeholder="URL da imagem (https://...)"
-            />
+            <div className="flex gap-2">
+              <Input
+                value={block.content}
+                onChange={(e) => onChange({ content: e.target.value })}
+                placeholder="URL da imagem (https://...)"
+                className="flex-1"
+              />
+              <label className="shrink-0">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  disabled={uploading}
+                  onChange={handleImageUpload}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-10 px-3 cursor-pointer"
+                  disabled={uploading}
+                  asChild
+                >
+                  <span>
+                    {uploading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <><Upload className="w-4 h-4 mr-1.5" /> Upload</>
+                    )}
+                  </span>
+                </Button>
+              </label>
+            </div>
             <Input
               value={block.legenda ?? ""}
               onChange={(e) => onChange({ legenda: e.target.value })}
@@ -373,7 +420,7 @@ function BlockCard({
             ) : (
               <div className="rounded-lg border-2 border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
                 <ImageIcon className="w-5 h-5 mx-auto mb-1 opacity-60" />
-                Cole a URL da imagem acima
+                Cole uma URL ou faça upload de uma imagem
               </div>
             )}
           </>
@@ -383,10 +430,10 @@ function BlockCard({
             <Input
               value={block.content}
               onChange={(e) => onChange({ content: e.target.value })}
-              placeholder="URL do YouTube (ex: https://youtu.be/abc123)"
+              placeholder="URL do YouTube ou Vimeo (ex: https://youtu.be/abc123)"
             />
             <p className="text-[11px] text-muted-foreground">
-              Aceita links youtube.com/watch?v=... ou youtu.be/...
+              Aceita links youtube.com/watch?v=..., youtu.be/... e vimeo.com/...
             </p>
           </>
         )}

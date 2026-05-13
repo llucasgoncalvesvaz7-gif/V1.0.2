@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { ChevronLeft, Star, Zap, Flame, BookOpen, Trophy, MapPin, Loader2, UserCircle } from "lucide-react";
+import { UserAvatar } from "@/components/users/UserAvatar";
 import { motion } from "framer-motion";
 import { fetchProfile, type Profile } from "@/lib/profileService";
 import { supabase } from "@/lib/supabase";
@@ -78,25 +79,6 @@ function StatCard({
       </div>
       <div className="text-xl font-extrabold tabular-nums leading-tight">{value}</div>
       <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">{label}</div>
-    </div>
-  );
-}
-
-// ── Initials avatar ─────────────────────────────────────────────────────────
-
-function InitialsAvatar({ name, size = "lg" }: { name: string; size?: "lg" | "xl" }) {
-  const initials = name
-    .split(" ")
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-  const dim = size === "xl" ? "w-24 h-24 text-3xl" : "w-16 h-16 text-xl";
-  return (
-    <div
-      className={`${dim} rounded-full flex items-center justify-center font-bold text-white bg-gradient-to-br from-blue-500 via-cyan-400 to-violet-500 shadow-lg shrink-0`}
-    >
-      {initials || <UserCircle className="w-10 h-10" />}
     </div>
   );
 }
@@ -192,7 +174,7 @@ export default function PerfilPublico() {
           animate={{ opacity: 1, y: 0 }}
           className="rounded-3xl border border-border/60 bg-card/70 backdrop-blur-md p-6 flex items-center gap-5 shadow-sm"
         >
-          <InitialsAvatar name={displayName} size="xl" />
+          <UserAvatar name={displayName} avatarUrl={profile.avatar_url} size="xl" />
 
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl font-extrabold tracking-tight truncate">{displayName}</h1>

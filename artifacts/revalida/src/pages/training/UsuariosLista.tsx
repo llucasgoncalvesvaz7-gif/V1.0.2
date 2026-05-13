@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Star, Mail, Search, ChevronLeft, Users, Wifi, WifiOff, UserCheck } from "lucide-react";
+import { UserAvatar, type UserStatus } from "@/components/users/UserAvatar";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
@@ -17,6 +18,7 @@ type RealUserData = {
   avgRating: number;
   ratingCount: number;
   estacoes: number;
+  avatarUrl: string | null;
 };
 
 /**
@@ -32,7 +34,7 @@ async function fetchRealUserData(
   const [profilesResult, sessionsResult] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, name, display_name, avg_rating, rating_count")
+      .select("id, name, display_name, avg_rating, rating_count, avatar_url")
       .in("id", userIds),
     supabase
       .from("sessions")
@@ -53,6 +55,7 @@ async function fetchRealUserData(
     display_name: string | null;
     avg_rating: number | null;
     rating_count: number | null;
+    avatar_url: string | null;
   }[]) {
     // Prioridade: display_name → name → fallback
     const nome = p.display_name?.trim() || p.name?.trim() || "Usuário";
@@ -61,6 +64,7 @@ async function fetchRealUserData(
       avgRating: p.avg_rating ?? 0,
       ratingCount: p.rating_count ?? 0,
       estacoes: sessionCounts[p.id] ?? 0,
+      avatarUrl: p.avatar_url ?? null,
     };
   }
   return result;
@@ -86,14 +90,13 @@ function statusLabel(u: { online: boolean; userStatus?: string; isReal?: boolean
   }
 }
 
-function dotColor(u: { online: boolean; userStatus?: string; isReal?: boolean }): string {
-  if (!u.online) return "bg-rose-500";
-  if (!u.isReal) return "bg-emerald-500";
+function resolveStatus(u: { online: boolean; userStatus?: string }): UserStatus {
+  if (!u.online) return "offline";
   switch (u.userStatus) {
-    case "in_session": return "bg-amber-500";
-    case "busy": return "bg-orange-500";
-    case "matchmaking": return "bg-blue-500";
-    default: return "bg-emerald-500";
+    case "in_session":  return "in_session";
+    case "busy":        return "busy";
+    case "matchmaking": return "matchmaking";
+    default:            return "online";
   }
 }
 
@@ -270,7 +273,6 @@ export default function UsuariosLista() {
             const displayEstacoes = u.isReal ? (realData[u.id]?.estacoes ?? u.estacoes) : u.estacoes;
 
             const sl = statusLabel(u);
-            const dc = dotColor(u);
             const canInvite = u.online && u.userStatus !== "in_session" && u.userStatus !== "busy";
             const inviteDisabled = !u.online || u.userStatus === "in_session" || u.userStatus === "busy";
 
@@ -287,20 +289,12 @@ export default function UsuariosLista() {
                 style={u.isReal ? { cursor: "pointer" } : undefined}
               >
                 {/* Avatar */}
-                <div className="relative shrink-0">
-                  <div className={`w-10 h-10 rounded-full border flex items-center justify-center text-sm font-bold text-foreground ${
-                    u.isReal
-                      ? "bg-gradient-to-br from-blue-500/30 via-cyan-400/30 to-violet-500/30 border-blue-400/40"
-                      : "bg-gradient-to-br from-blue-500/10 via-cyan-400/10 to-violet-500/10 border-border/60"
-                  }`}>
-                    {displayNome
-                      .split(" ")
-                      .map((p) => p[0])
-                      .slice(0, 2)
-                      .join("")}
-                  </div>
-                  <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-background ${dc}`} />
-                </div>
+                <UserAvatar
+                  name={displayNome}
+                  avatarUrl={u.isReal ? (realData[u.id]?.avatarUrl ?? null) : null}
+                  status={resolveStatus(u)}
+                  size="md"
+                />
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">

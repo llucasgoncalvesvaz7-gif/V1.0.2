@@ -4,7 +4,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { formatInitials } from "@/lib/format";
 import { StreakPill } from "./StreakPill";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 
@@ -44,6 +44,9 @@ export function AppHeader() {
           </div>
           
           <Avatar className="h-9 w-9 border border-border shadow-xs">
+            {user?.avatarUrl && (
+              <AvatarImage src={user.avatarUrl} alt={user.displayName || user.name} className="object-cover" />
+            )}
             <AvatarFallback className="gradient-primary text-white font-bold text-sm">
               {user ? formatInitials(user.name) : "U"}
             </AvatarFallback>

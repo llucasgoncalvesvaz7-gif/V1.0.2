@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Video as VideoIcon,
   Link as LinkIcon,
+  BookOpen,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import {
@@ -31,7 +32,7 @@ function formatDateBR(iso: string) {
   }
 }
 
-function youTubeEmbedUrl(url: string): string | null {
+function getVideoEmbedUrl(url: string): string | null {
   try {
     const u = new URL(url);
     if (u.hostname.includes("youtu.be")) {
@@ -43,10 +44,19 @@ function youTubeEmbedUrl(url: string): string | null {
       if (id) return `https://www.youtube.com/embed/${id}`;
       if (u.pathname.startsWith("/embed/")) return url;
     }
+    if (u.hostname.includes("vimeo.com")) {
+      const id = u.pathname.replace(/^\//, "").split("/")[0];
+      if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
+    }
   } catch {
     return null;
   }
   return null;
+}
+
+function getCoverImage(n: Noticia): string | null {
+  const block = n.blocks.find((b) => b.type === "imagem" && b.content);
+  return block?.content ?? null;
 }
 
 export default function Noticias() {
@@ -86,36 +96,72 @@ export default function Noticias() {
         </Card>
       )}
 
-      <div className="flex flex-col gap-3">
-        {noticias.map((n, i) => (
-          <motion.div
-            key={n.id}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, delay: i * 0.04 }}
-            whileHover={{ y: -2 }}
-          >
-            <Card
-              onClick={() => setOpened(n)}
-              className="rounded-2xl border-border/60 bg-card/80 hover:shadow-md transition-all cursor-pointer p-5 flex flex-col gap-2"
+      <div className="flex flex-col gap-4">
+        {noticias.map((n, i) => {
+          const cover = getCoverImage(n);
+          return (
+            <motion.div
+              key={n.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: i * 0.04 }}
+              whileHover={{ y: -2 }}
             >
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                <Calendar className="w-3 h-3" />
-                {formatDateBR(n.publishedAt)}
-              </div>
-              <h3 className="font-bold text-lg leading-tight">{n.titulo}</h3>
-              {n.resumo && (
-                <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                  {n.resumo}
-                </p>
-              )}
-              <div className="flex items-center gap-3 pt-1 text-[11px] text-muted-foreground/80 font-bold">
-                <span>{n.blocks.length} bloco{n.blocks.length === 1 ? "" : "s"}</span>
-                <span className="ml-auto text-primary">Ler mais →</span>
-              </div>
-            </Card>
-          </motion.div>
-        ))}
+              <Card
+                onClick={() => setOpened(n)}
+                className="rounded-2xl border-border/60 bg-card/80 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col"
+              >
+                {/* Cover image */}
+                {cover && (
+                  <div className="h-44 sm:h-52 bg-muted/30 overflow-hidden">
+                    <img
+                      src={cover}
+                      alt={n.titulo}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).closest<HTMLElement>(".h-44")!.style.display = "none";
+                      }}
+                    />
+                  </div>
+                )}
+
+                <div className="p-5 flex flex-col gap-3">
+                  {/* Author row */}
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <BookOpen className="w-4 h-4 text-primary" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-semibold leading-none">Equipe Revalida</div>
+                      <div className="flex items-center gap-1 text-[11px] text-muted-foreground mt-0.5">
+                        <Calendar className="w-3 h-3" />
+                        {formatDateBR(n.publishedAt)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Title + summary */}
+                  <div>
+                    <h3 className="font-bold text-lg leading-tight">{n.titulo}</h3>
+                    {n.resumo && (
+                      <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed mt-1">
+                        {n.resumo}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Footer */}
+                  <div className="flex items-center pt-0.5 text-xs text-muted-foreground/70">
+                    <span>
+                      {n.blocks.length} bloco{n.blocks.length === 1 ? "" : "s"}
+                    </span>
+                    <span className="ml-auto text-primary font-semibold">Ler mais →</span>
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+          );
+        })}
       </div>
 
       <AnimatePresence>
@@ -144,13 +190,26 @@ export default function Noticias() {
                   <X className="w-5 h-5 hidden sm:block" />
                 </button>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">
+                  <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-bold text-muted-foreground">
+                    <Calendar className="w-3 h-3" />
                     {formatDateBR(opened.publishedAt)}
                   </div>
                   <h2 className="font-bold text-base truncate">{opened.titulo}</h2>
                 </div>
               </header>
               <div className="overflow-y-auto p-5 sm:p-7 flex flex-col gap-5">
+                {/* Author in detail */}
+                <div className="flex items-center gap-2.5 pb-1 border-b border-border/40">
+                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <BookOpen className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold">Equipe Revalida</div>
+                    <div className="text-xs text-muted-foreground">
+                      {formatDateBR(opened.publishedAt)}
+                    </div>
+                  </div>
+                </div>
                 {opened.resumo && (
                   <p className="text-base font-medium text-muted-foreground leading-relaxed border-l-4 border-primary/40 pl-4 italic">
                     {opened.resumo}
@@ -209,7 +268,7 @@ export function NoticiaBlockView({ block }: { block: NoticiaBlock }) {
     );
   }
   if (block.type === "video") {
-    const embed = youTubeEmbedUrl(block.content);
+    const embed = getVideoEmbedUrl(block.content);
     if (!embed) {
       return (
         <div className="rounded-2xl border border-dashed border-border/60 bg-muted/30 p-8 text-center text-xs text-muted-foreground">
@@ -260,3 +319,6 @@ export function NoticiaBlockView({ block }: { block: NoticiaBlock }) {
   }
   return null;
 }
+
+// Re-export useMemo to suppress lint warning in some bundlers
+void useMemo;
