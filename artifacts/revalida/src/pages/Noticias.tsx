@@ -14,7 +14,6 @@ import {
 import { Card } from "@/components/ui/card";
 import {
   listNoticias,
-  seedNoticiasIfEmpty,
   type Noticia,
   type NoticiaBlock,
 } from "@/lib/noticiasStorage";
@@ -33,19 +32,26 @@ function formatDateBR(iso: string) {
 }
 
 function getVideoEmbedUrl(url: string): string | null {
+  let raw = (url ?? "").trim();
+  if (!raw) return null;
+  // Accept URLs without protocol
+  if (!raw.includes("://")) raw = "https://" + raw;
   try {
-    const u = new URL(url);
-    if (u.hostname.includes("youtu.be")) {
-      const id = u.pathname.slice(1);
+    const u = new URL(raw);
+    // youtu.be short links
+    if (u.hostname === "youtu.be") {
+      const id = u.pathname.slice(1).split("?")[0];
       return id ? `https://www.youtube.com/embed/${id}` : null;
     }
-    if (u.hostname.includes("youtube.com")) {
+    // youtube.com variants: www / m / music
+    if (u.hostname.endsWith("youtube.com")) {
       const id = u.searchParams.get("v");
       if (id) return `https://www.youtube.com/embed/${id}`;
-      if (u.pathname.startsWith("/embed/")) return url;
+      if (u.pathname.startsWith("/embed/")) return raw;
     }
-    if (u.hostname.includes("vimeo.com")) {
-      const id = u.pathname.replace(/^\//, "").split("/")[0];
+    // vimeo.com
+    if (u.hostname.endsWith("vimeo.com")) {
+      const id = u.pathname.replace(/^\//, "").split("/")[0].split("?")[0];
       if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
     }
   } catch {
@@ -69,8 +75,7 @@ export default function Noticias() {
   const [opened, setOpened] = useState<Noticia | null>(null);
 
   useEffect(() => {
-    seedNoticiasIfEmpty();
-    setNoticias(listNoticias());
+    listNoticias().then(setNoticias);
   }, []);
 
   return (

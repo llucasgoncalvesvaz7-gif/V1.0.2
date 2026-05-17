@@ -1,3 +1,5 @@
+import { supabase } from "./supabase";
+
 export type NoticiaBlockType = "texto" | "imagem" | "video" | "link";
 
 export type NoticiaBlock = {
@@ -19,46 +21,82 @@ export type Noticia = {
   updatedAt: string;
 };
 
-const STORAGE_KEY = "revalida.noticias";
-const SEEDED_KEY = "revalida.noticias.seeded";
+type NoticiaRow = {
+  id: string;
+  titulo: string;
+  resumo: string;
+  blocks: NoticiaBlock[];
+  published_at: string;
+  created_at: string;
+  updated_at: string;
+};
+
+function rowToNoticia(r: NoticiaRow): Noticia {
+  return {
+    id: r.id,
+    titulo: r.titulo,
+    resumo: r.resumo,
+    blocks: Array.isArray(r.blocks) ? r.blocks : [],
+    publishedAt: r.published_at,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+export async function listNoticias(): Promise<Noticia[]> {
+  const { data, error } = await supabase
+    .from("noticias")
+    .select("*")
+    .order("published_at", { ascending: false });
+  if (error) {
+    console.error("[noticiasStorage] listNoticias:", error.message);
+    return [];
+  }
+  return (data as NoticiaRow[]).map(rowToNoticia);
+}
+
+export async function getNoticia(id: string): Promise<Noticia | undefined> {
+  const { data, error } = await supabase
+    .from("noticias")
+    .select("*")
+    .eq("id", id)
+    .single();
+  if (error || !data) return undefined;
+  return rowToNoticia(data as NoticiaRow);
+}
+
+export async function saveNoticia(n: Noticia): Promise<void> {
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("noticias").upsert(
+    {
+      id: n.id,
+      titulo: n.titulo,
+      resumo: n.resumo,
+      blocks: n.blocks,
+      published_at: n.publishedAt || now,
+      updated_at: now,
+      created_at: n.createdAt || now,
+    },
+    { onConflict: "id" },
+  );
+  if (error) {
+    console.error("[noticiasStorage] saveNoticia:", error.message);
+    throw error;
+  }
+}
+
+export async function deleteNoticia(id: string): Promise<void> {
+  const { error } = await supabase.from("noticias").delete().eq("id", id);
+  if (error) {
+    console.error("[noticiasStorage] deleteNoticia:", error.message);
+    throw error;
+  }
+}
 
 function genId() {
   return typeof crypto !== "undefined" && crypto.randomUUID
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2, 10);
-}
-
-export function listNoticias(): Noticia[] {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    const list: Noticia[] = data ? JSON.parse(data) : [];
-    return list.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-  } catch {
-    return [];
-  }
-}
-
-export function getNoticia(id: string): Noticia | undefined {
-  return listNoticias().find((n) => n.id === id);
-}
-
-export function saveNoticia(n: Noticia) {
-  const all = listNoticias();
-  const idx = all.findIndex((x) => x.id === n.id);
-  n.updatedAt = new Date().toISOString();
-  if (idx >= 0) {
-    all[idx] = n;
-  } else {
-    n.createdAt = n.updatedAt;
-    if (!n.publishedAt) n.publishedAt = n.updatedAt;
-    all.unshift(n);
-  }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-}
-
-export function deleteNoticia(id: string) {
-  const all = listNoticias().filter((n) => n.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 }
 
 export function newNoticia(): Noticia {
@@ -81,64 +119,7 @@ export function newNoticiaBlock(type: NoticiaBlockType): NoticiaBlock {
   return base;
 }
 
-export function seedNoticiasIfEmpty() {
-  if (localStorage.getItem(SEEDED_KEY) === "1") return;
-  if (listNoticias().length > 0) {
-    localStorage.setItem(SEEDED_KEY, "1");
-    return;
-  }
-  const now = new Date();
-  const seed: Noticia[] = [
-    {
-      id: genId(),
-      titulo: "Edital da 2ª fase do Revalida 2026.1 publicado",
-      resumo:
-        "INEP divulga calendário oficial e novidades para a próxima edição da prova prática.",
-      blocks: [
-        {
-          id: genId(),
-          type: "texto",
-          titulo: "Principais datas",
-          content:
-            "As inscrições estão abertas até 15 de junho. A prova prática acontece nos dias 22 e 23 de agosto, em capitais selecionadas.",
-        },
-        {
-          id: genId(),
-          type: "texto",
-          titulo: "O que mudou",
-          content:
-            "O número de estações foi mantido em 10, mas houve atualização no padrão de respostas esperadas em estações de ginecologia e pediatria.",
-        },
-      ],
-      publishedAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
-    },
-    {
-      id: genId(),
-      titulo: "Novas estações de Clínica médica disponíveis",
-      resumo:
-        "Adicionamos 8 novos checklists com casos de cardiologia, pneumologia e endocrinologia.",
-      blocks: [
-        {
-          id: genId(),
-          type: "texto",
-          content:
-            "Acesse a área de treino para encontrar os novos casos. Todos seguem o padrão da banca examinadora e foram revisados por nossa equipe clínica.",
-        },
-        {
-          id: genId(),
-          type: "link",
-          titulo: "Comece a treinar",
-          descricao: "Vá direto para a lista de estações disponíveis",
-          content: "/treino",
-        },
-      ],
-      publishedAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 7).toISOString(),
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
-    },
-  ];
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-  localStorage.setItem(SEEDED_KEY, "1");
+export async function seedNoticiasIfEmpty(): Promise<void> {
+  // no-op: Supabase é a fonte única da verdade.
+  // Notícias são criadas pelo admin no painel.
 }

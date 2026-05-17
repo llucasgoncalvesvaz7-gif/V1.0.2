@@ -62,13 +62,14 @@ export default function NoticiaEditor() {
 
   useEffect(() => {
     if (isEditing && params?.id) {
-      const found = getNoticia(params.id);
-      if (found) {
-        setNoticia(found);
-      } else {
-        toast.error("Notícia não encontrada");
-        setLocation("/admin/noticias");
-      }
+      getNoticia(params.id).then((found) => {
+        if (found) {
+          setNoticia(found);
+        } else {
+          toast.error("Notícia não encontrada");
+          setLocation("/admin/noticias");
+        }
+      });
     } else {
       setNoticia(newNoticia());
     }
@@ -87,7 +88,7 @@ export default function NoticiaEditor() {
   const removeBlock = (id: string) =>
     update({ blocks: noticia.blocks.filter((b) => b.id !== id) });
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!noticia.titulo.trim()) {
       toast.error("Informe o título da notícia");
       return;
@@ -96,16 +97,24 @@ export default function NoticiaEditor() {
       toast.error("Adicione pelo menos um bloco de conteúdo");
       return;
     }
-    saveNoticia(noticia);
-    toast.success(isEditing ? "Notícia atualizada" : "Notícia publicada");
-    setLocation("/admin/noticias");
+    try {
+      await saveNoticia(noticia);
+      toast.success(isEditing ? "Notícia atualizada" : "Notícia publicada");
+      setLocation("/admin/noticias");
+    } catch {
+      toast.error("Erro ao salvar notícia. Tente novamente.");
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (noticia.id) {
-      deleteNoticia(noticia.id);
-      toast.success("Notícia excluída");
-      setLocation("/admin/noticias");
+      try {
+        await deleteNoticia(noticia.id);
+        toast.success("Notícia excluída");
+        setLocation("/admin/noticias");
+      } catch {
+        toast.error("Erro ao excluir notícia. Tente novamente.");
+      }
     }
   };
 

@@ -26,7 +26,6 @@ import {
 import {
   listNoticias,
   deleteNoticia,
-  seedNoticiasIfEmpty,
   type Noticia,
 } from "@/lib/noticiasStorage";
 import { toast } from "sonner";
@@ -51,8 +50,7 @@ export default function NoticiasList() {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   useEffect(() => {
-    seedNoticiasIfEmpty();
-    setNoticias(listNoticias());
+    listNoticias().then(setNoticias);
   }, []);
 
   const filtered = useMemo(() => {
@@ -65,11 +63,15 @@ export default function NoticiasList() {
     );
   }, [noticias, search]);
 
-  const handleDelete = (id: string) => {
-    deleteNoticia(id);
-    setNoticias(listNoticias());
-    setConfirmDelete(null);
-    toast.success("Notícia excluída");
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteNoticia(id);
+      setNoticias(await listNoticias());
+      setConfirmDelete(null);
+      toast.success("Notícia excluída");
+    } catch {
+      toast.error("Erro ao excluir notícia. Tente novamente.");
+    }
   };
 
   return (
