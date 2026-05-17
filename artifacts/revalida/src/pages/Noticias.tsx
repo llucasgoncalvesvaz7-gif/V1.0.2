@@ -59,6 +59,11 @@ function getCoverImage(n: Noticia): string | null {
   return block?.content ?? null;
 }
 
+function getFirstVideoEmbed(n: Noticia): string | null {
+  const block = n.blocks.find((b) => b.type === "video" && b.content);
+  return block ? getVideoEmbedUrl(block.content) : null;
+}
+
 export default function Noticias() {
   const [noticias, setNoticias] = useState<Noticia[]>([]);
   const [opened, setOpened] = useState<Noticia | null>(null);
@@ -99,6 +104,7 @@ export default function Noticias() {
       <div className="flex flex-col gap-4">
         {noticias.map((n, i) => {
           const cover = getCoverImage(n);
+          const videoEmbed = getFirstVideoEmbed(n);
           return (
             <motion.div
               key={n.id}
@@ -149,6 +155,22 @@ export default function Noticias() {
                       </p>
                     )}
                   </div>
+
+                  {/* Video embed — inline player, stopPropagation keeps modal closed while interacting */}
+                  {videoEmbed && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="rounded-xl overflow-hidden border border-border/60 aspect-video bg-black"
+                    >
+                      <iframe
+                        src={videoEmbed}
+                        title="Vídeo"
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                        allowFullScreen
+                        className="w-full h-full"
+                      />
+                    </div>
+                  )}
 
                   {/* Footer */}
                   <div className="flex items-center pt-0.5 text-xs text-muted-foreground/70">
